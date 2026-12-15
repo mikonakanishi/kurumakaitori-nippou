@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>クルマ買取販売部 仕入れ台数ダッシュボード</title>
 <style>
-:root{--blue:#0057FF;--deep:#0A2A8F;--cyan:#00B8FF;--sky:#DCE9FF;--bg:#EAF2FF;--ink:#0B1B3F;--mute:#5B6B8F;--ok:#00A86B;--warn:#FF8A00}
+:root{--blue:#1E3A6D;--teal:#159A8C;--deep:#14284F;--cyan:#00B8FF;--sky:#DCE9FF;--bg:#EAF2FF;--ink:#0B1B3F;--mute:#5B6B8F;--ok:#00A86B;--warn:#FF8A00}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
 header{background:var(--blue);color:#fff;padding:18px 20px 0}
@@ -27,7 +27,7 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .pct{font-size:20px;font-weight:800}
 .bar{position:relative;height:14px;background:var(--sky);border-radius:7px;margin:12px 0 8px;overflow:visible}
-.bar i{display:block;height:100%;border-radius:7px;background:var(--blue)}
+.bar i{display:block;height:100%;border-radius:7px;background:var(--teal)}
 .bar b{position:absolute;top:-4px;width:2px;height:22px;background:var(--ink);border-radius:1px}
 .note{font-size:12px;color:var(--mute);line-height:1.6}
 .sect{margin:22px 0 10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
@@ -49,7 +49,7 @@ th:first-child,td:first-child{text-align:left}
 th{color:var(--mute);font-size:12px}
 td.link{color:var(--blue);font-weight:700;cursor:pointer}
 .mini{display:inline-block;width:70px;height:8px;background:var(--sky);border-radius:4px;vertical-align:middle;margin-left:6px;overflow:hidden}
-.mini i{display:block;height:100%;background:var(--blue)}
+.mini i{display:block;height:100%;background:var(--teal)}
 .scroll{overflow-x:auto}
 footer{text-align:center;font-size:12px;color:var(--mute);padding-bottom:30px}
 </style>
@@ -105,10 +105,10 @@ window.CONFIG = {
     team: { total: 1100 },
     members: {
       "山内": { total: 170 },
-      "山本": { total: 170 },
-      "大越": { total: 200 },
       "高橋": { total: 240 },
-      "千葉": { total: 220 }
+      "千葉": { total: 220 },
+      "大越": { total: 200 },
+      "山本": { total: 170 }
     }
   },
   TARGETS: {
@@ -116,10 +116,10 @@ window.CONFIG = {
       team: { total: 1100 },
       members: {
         "山内": { total: 170 },
-        "山本": { total: 170 },
-        "大越": { total: 200 },
         "高橋": { total: 240 },
-        "千葉": { total: 220 }
+        "千葉": { total: 220 },
+        "大越": { total: 200 },
+        "山本": { total: 170 }
       }
     }
     // "2027-01": { team: { total: 1100 }, members: { "山内": { total: 170 }, ... } },
@@ -130,7 +130,8 @@ window.CONFIG = {
 const C = window.CONFIG || {};
 if(!window.CONFIG) document.addEventListener("DOMContentLoaded",()=>{document.querySelector("#banner").innerHTML='<div class="banner">config.js が読み込めません。index.html と同じフォルダに config.js をアップロードしてください。</div>'});
 const $ = s => document.querySelector(s);
-const COLORS = ["#0057FF","#00B8FF","#5B3DF5","#0A2A8F","#6FA8FF","#00A3A3"];
+const COLORS = ["#2B4C8C","#159A8C","#8E9AAB","#9BD8C4","#5C8FCB","#C9D1DC"];
+const GC="#159A8C", AC="#2B4C8C";
 
 let rows = [], S = {month: null, tab: "team", metric: "t"};
 
@@ -256,8 +257,8 @@ function render(){
     const p=S.tab, d=data.filter(r=>r.who==p), t=mem[p]||{}, g=sum(d,r=>r.g), a=sum(d,r=>r.aa);
     h+=`<div class="grid">${kpi(nm(p)+"さん 合計",g+a,tot(t)||null,ti)}${kpi("一般仕入れ台数",g,t.general,ti)}${kpi("AA仕入れ台数",a,t.aa,ti)}</div>`;
     h+=`<div class="sect"><h3>日別の仕入れ台数</h3>${seg()}</div><div class="card">
-      ${S.metric=="t"?`<div class="legend"><span style="--c:${COLORS[0]}">一般</span><span style="--c:${COLORS[1]}">AA</span></div>${chart(d,ti,[{k:"*",m:"g",c:COLORS[0]},{k:"*",m:"a",c:COLORS[1]}],"t")}`
-      :chart(d,ti,[{k:"*",c:S.metric=="g"?COLORS[0]:COLORS[1]}],S.metric)}</div>`;
+      ${S.metric=="t"?`<div class="legend"><span style="--c:${GC}">一般</span><span style="--c:${AC}">AA</span></div>${chart(d,ti,[{k:"*",m:"g",c:GC},{k:"*",m:"a",c:AC}],"t")}`
+      :chart(d,ti,[{k:"*",c:S.metric=="g"?GC:AC}],S.metric)}</div>`;
     const days=[...new Set(d.map(r=>r.day))].sort((x,y)=>y-x);
     h+=`<div class="sect"><h3>日別の入力一覧</h3></div><div class="card scroll"><table><tr><th>日付</th><th>一般</th><th>AA</th><th>合計</th></tr>`+
       days.map(x=>{const q=d.filter(r=>r.day==x),g=sum(q,r=>r.g),a=sum(q,r=>r.aa);return `<tr><td>${S.month.split("-")[1]*1}/${x}</td><td>${g}</td><td>${a}</td><td><b>${g+a}</b></td></tr>`}).join("")+`</table></div>`;
