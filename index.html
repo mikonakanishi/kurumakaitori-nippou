@@ -113,19 +113,21 @@ function toRows(arr){
   return res;
 }
 async function fetchCSV(){
-  const id=C.SHEET_ID, g=C.GID, t=Date.now(); let err="通信に失敗しました";
-  const urls=[`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&gid=${g}&_=${t}`,
-              `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${g}&_=${t}`];
+  const id=C.SHEET_ID, g=C.GID, t=Date.now(), errs=[];
+  const urls=[C.CSV_URL?C.CSV_URL+(C.CSV_URL.includes("?")?"&":"?")+"_="+t:"",
+    `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&gid=${g}&_=${t}`,
+    `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${g}&_=${t}`].filter(Boolean);
   for(const u of urls){
+    const k=u.includes("/pub?")?"公開URL":u.includes("gviz")?"gviz":"export";
     try{
       const r=await fetch(u,{cache:"no-store"});
-      if(!r.ok){err="Googleから HTTP "+r.status+" が返りました";continue}
+      if(!r.ok){errs.push(k+": HTTP "+r.status);continue}
       const x=await r.text();
-      if(/^\s*<(!doctype|html)/i.test(x)){err="シートが非公開のため、ログイン画面が返りました";continue}
+      if(/^\s*<(!doctype|html)/i.test(x)){errs.push(k+": ログイン画面が返りました");continue}
       return x;
-    }catch(e){err="Googleへのアクセスがブロックされました(共有設定を確認)"}
+    }catch(e){errs.push(k+": ブロックされました")}
   }
-  throw new Error(err);
+  throw new Error(errs.join(" ／ "));
 }
 async function load(){
   try{
