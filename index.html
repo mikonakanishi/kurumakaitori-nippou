@@ -171,9 +171,9 @@ function kpi(label,act,tgt,ti){
   const col=pct==null?"var(--mute)":(act/tgt>=pace?"var(--ok)":"var(--warn)");
   return `<div class="card"><h2>${label}</h2>
     <div class="row"><div class="big">${act}<small>台</small></div>
-    <div class="pct" style="color:${col}">${pct==null?"目標未設定":pct.toFixed(1)+"%"}</div></div>
+    <div class="pct" style="color:${col}">${pct==null?"":pct.toFixed(1)+"%"}</div></div>
     ${tgt?`<div class="bar"><i style="width:${Math.min(100,pct)}%"></i>${ti.cur?`<b style="left:${pace*100}%"></b>`:""}</div>
-    <div class="note">目標 ${tgt}台 ／ 残り ${Math.max(0,tgt-act)}台${ti.cur?`<br>月末見込み ${fc}台（黒い線＝今日時点の目安）`:""}</div>`:`<div class="note" style="margin-top:14px">config.js で目標を設定できます</div>`}
+    <div class="note">目標 ${tgt}台 ／ 残り ${Math.max(0,tgt-act)}台${ti.cur?`<br>月末見込み ${fc}台（黒い線＝今日時点の目安）`:""}</div>`:`<div class="note" style="margin-top:14px">合計の目標に含まれます</div>`}
   </div>`;
 }
 function chart(data,ti,people,metric){
