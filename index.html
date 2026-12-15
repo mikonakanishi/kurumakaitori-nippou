@@ -77,33 +77,10 @@ footer{text-align:center;font-size:12px;color:var(--mute);padding-bottom:30px}
 
 <script src="config.js"></script>
 <script>
-const C = window.CONFIG;
+const C = window.CONFIG || {};
+if(!window.CONFIG) document.addEventListener("DOMContentLoaded",()=>{document.querySelector("#banner").innerHTML='<div class="banner">config.js が読み込めません。index.html と同じフォルダに config.js をアップロードしてください。</div>'});
 const $ = s => document.querySelector(s);
 const COLORS = ["#0057FF","#00B8FF","#5B3DF5","#0A2A8F","#6FA8FF","#00A3A3"];
-const SAMPLE = `ts,date,who,g,aa
-2026/12/03 17:34:50,12/03,千葉,6,0
-2026/12/03 17:35:22,12/02,千葉,7,0
-2026/12/03 17:35:36,12/01,千葉,1,12
-2026/12/04 17:23:05,12/04,千葉,6,21
-2026/12/07 16:54:52,12/07,千葉,5,0
-2026/12/08 16:37:01,12/08,千葉,0,21
-2026/12/09 17:07:21,12/09,千葉,8,0
-2026/12/10 16:16:18,2026/12/10,千葉,4,0
-2026/12/11 17:29:41,2026/12/11,千葉,4,20
-2026/12/14 15:39:29,2026/12/01,高橋,9,0
-2026/12/14 15:39:53,2026/12/02,高橋,7,0
-2026/12/14 15:40:23,2026/12/03,高橋,3,29
-2026/12/14 15:40:39,2026/12/04,高橋,4,0
-2026/12/14 15:40:53,2026/12/05,高橋,2,0
-2026/12/14 15:41:09,2026/12/07,高橋,9,0
-2026/12/14 15:41:24,2026/12/08,高橋,8,0
-2026/12/14 15:41:41,2026/12/09,高橋,14,0
-2026/12/14 15:42:09,2026/12/10,高橋,3,65
-2026/12/14 15:42:27,2026/12/11,高橋,8,0
-2026/12/14 17:05:03,2026/12/14,千葉,12,0
-2026/12/14 17:33:17,2026/12/14,高橋,3,0
-2026/12/15 17:03:07,2026/12/15,高橋,7,0
-2026/12/15 17:11:57,2026/12/15,千葉,1,22`;
 
 let rows = [], S = {month: null, tab: "team", metric: "t"};
 
@@ -135,19 +112,34 @@ function toRows(arr){
   });
   return res;
 }
-async function load(){
-  const url=`https://docs.google.com/spreadsheets/d/${C.SHEET_ID}/gviz/tq?tqx=out:csv&gid=${C.GID}`;
-  try{
-    const r=await fetch(url,{cache:"no-store"}); if(!r.ok) throw 0;
-    rows=toRows(parseCSV(await r.text())); if(!rows.length) throw 0;
-    $("#banner").innerHTML="";
-  }catch(e){
-    rows=toRows(parseCSV(SAMPLE));
-    $("#banner").innerHTML='<div class="banner">スプレッドシートを読み込めなかったため、サンプルデータを表示しています。シートの共有設定が「リンクを知っている全員が閲覧可」になっているか確認してください。</div>';
+async function fetchCSV(){
+  const id=C.SHEET_ID, g=C.GID, t=Date.now(); let err="通信に失敗しました";
+  const urls=[`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&gid=${g}&_=${t}`,
+              `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${g}&_=${t}`];
+  for(const u of urls){
+    try{
+      const r=await fetch(u,{cache:"no-store"});
+      if(!r.ok){err="Googleから HTTP "+r.status+" が返りました";continue}
+      const x=await r.text();
+      if(/^\s*<(!doctype|html)/i.test(x)){err="シートが非公開のため、ログイン画面が返りました";continue}
+      return x;
+    }catch(e){err="Googleへのアクセスがブロックされました(共有設定を確認)"}
   }
-  const n=new Date();
-  $("#updated").textContent="最終更新 "+n.getFullYear()+"/"+(n.getMonth()+1)+"/"+n.getDate()+" "+String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");
-  render();
+  throw new Error(err);
+}
+async function load(){
+  try{
+    const x=await fetchCSV();
+    rows=toRows(parseCSV(x));
+    if(!rows.length) throw new Error("データ行を読み取れませんでした(列の並びを確認)");
+    $("#banner").innerHTML="";
+    const n=new Date();
+    $("#updated").textContent="最終更新 "+n.getFullYear()+"/"+(n.getMonth()+1)+"/"+n.getDate()+" "+String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0")+"（"+rows.length+"件を読み込み）";
+    render();
+  }catch(e){
+    $("#banner").innerHTML='<div class="banner">スプレッドシートを読み込めませんでした：'+e.message+'</div>';
+    $("#updated").textContent="読み込み失敗";
+  }
 }
 
 const months=()=>[...new Set(rows.map(r=>r.month))].sort();
