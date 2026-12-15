@@ -51,6 +51,14 @@ td.link{color:var(--blue);font-weight:700;cursor:pointer}
 .mini{display:inline-block;width:70px;height:8px;background:var(--sky);border-radius:4px;vertical-align:middle;margin-left:6px;overflow:hidden}
 .mini i{display:block;height:100%;background:var(--teal)}
 .scroll{overflow-x:auto}
+.goal{display:flex;gap:10px;margin-top:6px}
+.goal>div{flex:1;background:var(--bg);border-radius:10px;padding:8px 12px}
+.goal span{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.goal b{font-size:26px;color:var(--blue);line-height:1.2}
+.goal b small{font-size:13px;margin-left:2px}
+.goal b.rem{color:#0F7F73}
+td.rm{color:#0F7F73;font-weight:700}
+tr.tot td{font-weight:800;border-top:2px solid var(--blue);border-bottom:0}
 footer{text-align:center;font-size:12px;color:var(--mute);padding-bottom:30px}
 </style>
 </head>
@@ -212,13 +220,14 @@ function timeInfo(month){
 }
 function kpi(label,act,tgt,ti){
   const pace=ti.el/ti.dim, pct=tgt?act/tgt*100:null;
-  const fc=ti.el?Math.round(act/ti.el*ti.dim):0;
   const col=pct==null?"var(--mute)":(act/tgt>=pace?"var(--ok)":"var(--warn)");
+  const rem=tgt?Math.max(0,tgt-act):0;
   return `<div class="card"><h2>${label}</h2>
     <div class="row"><div class="big">${act}<small>台</small></div>
     <div class="pct" style="color:${col}">${pct==null?"":pct.toFixed(1)+"%"}</div></div>
     ${tgt?`<div class="bar"><i style="width:${Math.min(100,pct)}%"></i>${ti.cur?`<b style="left:${pace*100}%"></b>`:""}</div>
-    <div class="note">目標 ${tgt}台 ／ 残り ${Math.max(0,tgt-act)}台${ti.cur?`<br>月末見込み ${fc}台（黒い線＝今日時点の目安）`:""}</div>`:`<div class="note" style="margin-top:14px">合計の目標に含まれます</div>`}
+    <div class="goal"><div><span>目標</span><b>${tgt}<small>台</small></b></div><div><span>${rem?"目標まで残り":"目標"}</span><b class="rem">${rem?rem+"<small>台</small>":"達成"}</b></div></div>
+    ${ti.cur?`<div class="note" style="margin-top:8px">黒い線＝今日時点の目安</div>`:""}`:`<div class="note" style="margin-top:14px">合計の目標に含まれます</div>`}
   </div>`;
 }
 function chart(data,ti,people,metric){
@@ -250,9 +259,9 @@ function render(){
     h+=`<div class="grid">${kpi("合計仕入れ台数",g+a,tot(team),ti)}${kpi("一般仕入れ台数",g,team.general,ti)}${kpi("AA仕入れ台数",a,team.aa,ti)}</div>`;
     h+=`<div class="sect"><h3>日別の仕入れ台数</h3>${seg()}</div><div class="card"><div class="legend">${people.map((p,i)=>`<span style="--c:${COLORS[i%6]}">${nm(p)}</span>`).join("")}</div>
       ${chart(data,ti,people.map((p,i)=>({k:p,c:COLORS[i%6]})),S.metric)}</div>`;
-    h+=`<div class="sect"><h3>担当者別の進捗</h3></div><div class="card scroll"><table><tr><th>担当者</th><th>一般</th><th>AA</th><th>合計</th><th>目標達成率(合計)</th></tr>`+
-      people.map(p=>{const d=data.filter(r=>r.who==p),g=sum(d,r=>r.g),a=sum(d,r=>r.aa),t=mem[p]||{},tg=tot(t),pc=tg?(g+a)/tg*100:null;
-      return `<tr><td class="link" data-t="${p}">${nm(p)}</td><td>${g}${t.general?` / ${t.general}`:""}</td><td>${a}${t.aa?` / ${t.aa}`:""}</td><td><b>${g+a}</b></td><td>${pc==null?"-":pc.toFixed(1)+"%"}<span class="mini"><i style="width:${Math.min(100,pc||0)}%"></i></span></td></tr>`}).join("")+`</table></div>`;
+    const row=(name,link,g,a,tg,cls)=>{const pc=tg?(g+a)/tg*100:null;return `<tr${cls?` class="${cls}"`:""}><td${link?` class="link" data-t="${link}"`:""}>${name}</td><td>${g}</td><td>${a}</td><td><b>${g+a}</b></td><td>${tg||"-"}</td><td class="rm">${tg?Math.max(0,tg-g-a):"-"}</td><td>${pc==null?"-":pc.toFixed(1)+"%"}<span class="mini"><i style="width:${Math.min(100,pc||0)}%"></i></span></td></tr>`};
+    h+=`<div class="sect"><h3>担当者別の進捗</h3></div><div class="card scroll"><table><tr><th>担当者</th><th>一般</th><th>AA</th><th>合計</th><th>目標</th><th>残り</th><th>達成率</th></tr>`+
+      people.map(p=>{const d=data.filter(r=>r.who==p);return row(nm(p),p,sum(d,r=>r.g),sum(d,r=>r.aa),tot(mem[p]||{}))}).join("")+row("チーム全体",null,g,a,tot(team),"tot")+`</table></div>`;
   }else{
     const p=S.tab, d=data.filter(r=>r.who==p), t=mem[p]||{}, g=sum(d,r=>r.g), a=sum(d,r=>r.aa);
     h+=`<div class="grid">${kpi(nm(p)+"さん 合計",g+a,tot(t)||null,ti)}${kpi("一般仕入れ台数",g,t.general,ti)}${kpi("AA仕入れ台数",a,t.aa,ti)}</div>`;
