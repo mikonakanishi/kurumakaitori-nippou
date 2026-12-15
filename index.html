@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>クルマ買取販売部 仕入れ台数ダッシュボード</title>
+<style>
+:root{--blue:#0057FF;--deep:#0A2A8F;--cyan:#00B8FF;--sky:#DCE9FF;--bg:#EAF2FF;--ink:#0B1B3F;--mute:#5B6B8F;--ok:#00A86B;--warn:#FF8A00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+header{background:var(--blue);color:#fff;padding:18px 20px 0}
+.top{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0;font-weight:700}
+.sub{font-size:12px;opacity:.85;margin-top:4px}
+.month{display:flex;align-items:center;gap:6px}
+.month button,.month select{background:#fff;color:var(--deep);border:0;border-radius:8px;height:34px;padding:0 12px;font-size:14px;font-weight:700;cursor:pointer}
+.tabs{max-width:1100px;margin:14px auto 0;display:flex;gap:4px;overflow-x:auto}
+.tabs button{border:0;background:transparent;color:#fff;font-size:15px;font-weight:700;padding:10px 18px;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap;opacity:.8}
+.tabs button.on{background:var(--bg);color:var(--blue);opacity:1}
+main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
+.banner{background:#FFF3D6;color:#7A4B00;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.card{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 2px 10px rgba(0,60,200,.08)}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--mute);font-weight:700}
+.big{font-size:40px;font-weight:800;color:var(--blue);line-height:1}
+.big small{font-size:15px;color:var(--mute);font-weight:600;margin-left:4px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pct{font-size:20px;font-weight:800}
+.bar{position:relative;height:14px;background:var(--sky);border-radius:7px;margin:12px 0 8px;overflow:visible}
+.bar i{display:block;height:100%;border-radius:7px;background:var(--blue)}
+.bar b{position:absolute;top:-4px;width:2px;height:22px;background:var(--ink);border-radius:1px}
+.note{font-size:12px;color:var(--mute);line-height:1.6}
+.sect{margin:22px 0 10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.sect h3{margin:0;font-size:16px}
+.seg{display:flex;background:#fff;border-radius:9px;padding:3px}
+.seg button{border:0;background:transparent;padding:6px 14px;border-radius:7px;font-size:13px;font-weight:700;color:var(--mute);cursor:pointer}
+.seg button.on{background:var(--blue);color:#fff}
+.chart{display:flex;align-items:flex-end;gap:4px;height:230px;padding-top:20px;overflow-x:auto}
+.col{flex:1 0 24px;min-width:24px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:11px;color:var(--mute)}
+.col .st{width:100%;display:flex;flex-direction:column-reverse;border-radius:4px 4px 0 0;overflow:hidden}
+.col .st div{width:100%}
+.col .v{font-weight:700;color:var(--ink);margin-bottom:2px;min-height:14px}
+.col .d{margin-top:4px;white-space:nowrap}
+.legend{display:flex;gap:14px;font-size:12px;margin-bottom:4px;flex-wrap:wrap}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--sky);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-size:12px}
+td.link{color:var(--blue);font-weight:700;cursor:pointer}
+.mini{display:inline-block;width:70px;height:8px;background:var(--sky);border-radius:4px;vertical-align:middle;margin-left:6px;overflow:hidden}
+.mini i{display:block;height:100%;background:var(--blue)}
+.scroll{overflow-x:auto}
+footer{text-align:center;font-size:12px;color:var(--mute);padding-bottom:30px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <h1>クルマ買取販売部 仕入れ台数ダッシュボード</h1>
+      <div class="sub" id="updated">読み込み中…</div>
+    </div>
+    <div class="month">
+      <button id="prev" aria-label="前の月">◀</button>
+      <select id="monthSel" aria-label="月を選ぶ"></select>
+      <button id="next" aria-label="次の月">▶</button>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main>
+  <div id="banner"></div>
+  <div id="view"></div>
+</main>
+<footer>データ元：Googleフォームの回答スプレッドシート（自動更新）</footer>
+
+<script src="config.js"></script>
+<script>
+const C = window.CONFIG;
+const $ = s => document.querySelector(s);
+const COLORS = ["#0057FF","#00B8FF","#5B3DF5","#0A2A8F","#6FA8FF","#00A3A3"];
+const SAMPLE = `ts,date,who,g,aa
+2026/12/03 17:34:50,12/03,千葉,6,0
+2026/12/03 17:35:22,12/02,千葉,7,0
+2026/12/03 17:35:36,12/01,千葉,1,12
+2026/12/04 17:23:05,12/04,千葉,6,21
+2026/12/07 16:54:52,12/07,千葉,5,0
+2026/12/08 16:37:01,12/08,千葉,0,21
+2026/12/09 17:07:21,12/09,千葉,8,0
+2026/12/10 16:16:18,2026/12/10,千葉,4,0
+2026/12/11 17:29:41,2026/12/11,千葉,4,20
+2026/12/14 15:39:29,2026/12/01,高橋,9,0
+2026/12/14 15:39:53,2026/12/02,高橋,7,0
+2026/12/14 15:40:23,2026/12/03,高橋,3,29
+2026/12/14 15:40:39,2026/12/04,高橋,4,0
+2026/12/14 15:40:53,2026/12/05,高橋,2,0
+2026/12/14 15:41:09,2026/12/07,高橋,9,0
+2026/12/14 15:41:24,2026/12/08,高橋,8,0
+2026/12/14 15:41:41,2026/12/09,高橋,14,0
+2026/12/14 15:42:09,2026/12/10,高橋,3,65
+2026/12/14 15:42:27,2026/12/11,高橋,8,0
+2026/12/14 17:05:03,2026/12/14,千葉,12,0
+2026/12/14 17:33:17,2026/12/14,高橋,3,0
+2026/12/15 17:03:07,2026/12/15,高橋,7,0
+2026/12/15 17:11:57,2026/12/15,千葉,1,22`;
+
+let rows = [], S = {month: null, tab: "team", metric: "t"};
+
+function parseCSV(t){
+  const out=[]; let r=[], f="", q=false;
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(q){ if(c=='"'){ if(t[i+1]=='"'){f+='"';i++} else q=false } else f+=c }
+    else if(c=='"') q=true;
+    else if(c==","){ r.push(f); f="" }
+    else if(c=="\n"){ r.push(f); out.push(r); r=[]; f="" }
+    else if(c!="\r") f+=c;
+  }
+  if(f!==""||r.length){ r.push(f); out.push(r) }
+  return out;
+}
+function toRows(arr){
+  const res=[];
+  arr.slice(1).forEach(r=>{
+    const ts=(r[0]||"").trim(), ds=(r[1]||"").trim(), who=(r[2]||"").trim();
+    if(!ts||!who) return;
+    const tm=ts.match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/); if(!tm) return;
+    let y=+tm[1], m, d, x;
+    if(x=ds.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/)){ y=+x[1]; m=+x[2]; d=+x[3] }
+    else if(x=ds.match(/^(\d{1,2})[\/-](\d{1,2})$/)){ m=+x[1]; d=+x[2]; if(m>+tm[2]+6) y-- }
+    else return;
+    res.push({month:y+"-"+String(m).padStart(2,"0"), day:d, who,
+      g:parseInt((r[3]||"0").replace(/[^\d-]/g,""))||0, aa:parseInt((r[4]||"0").replace(/[^\d-]/g,""))||0});
+  });
+  return res;
+}
+async function load(){
+  const url=`https://docs.google.com/spreadsheets/d/${C.SHEET_ID}/gviz/tq?tqx=out:csv&gid=${C.GID}`;
+  try{
+    const r=await fetch(url,{cache:"no-store"}); if(!r.ok) throw 0;
+    rows=toRows(parseCSV(await r.text())); if(!rows.length) throw 0;
+    $("#banner").innerHTML="";
+  }catch(e){
+    rows=toRows(parseCSV(SAMPLE));
+    $("#banner").innerHTML='<div class="banner">スプレッドシートを読み込めなかったため、サンプルデータを表示しています。シートの共有設定が「リンクを知っている全員が閲覧可」になっているか確認してください。</div>';
+  }
+  const n=new Date();
+  $("#updated").textContent="最終更新 "+n.getFullYear()+"/"+(n.getMonth()+1)+"/"+n.getDate()+" "+String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");
+  render();
+}
+
+const months=()=>[...new Set(rows.map(r=>r.month))].sort();
+const sum=(a,f)=>a.reduce((s,r)=>s+f(r),0);
+const val=(r,m)=>m=="g"?r.g:m=="a"?r.aa:r.g+r.aa;
+function targets(month){
+  const T=C.TARGETS[month]||C.DEFAULT, mem=T.members||{};
+  const tot=x=>x.total!=null?x.total:(x.general||0)+(x.aa||0);
+  const team=T.team||{total:sum(Object.values(mem),tot)};
+  return {team,mem,tot};
+}
+function timeInfo(month){
+  const [y,m]=month.split("-").map(Number), dim=new Date(y,m,0).getDate(), n=new Date();
+  const cur=n.getFullYear()==y&&n.getMonth()+1==m;
+  const el=cur?n.getDate():(new Date(y,m-1,1)>n?0:dim);
+  return {dim,el,cur};
+}
+function kpi(label,act,tgt,ti){
+  const pace=ti.el/ti.dim, pct=tgt?act/tgt*100:null;
+  const fc=ti.el?Math.round(act/ti.el*ti.dim):0;
+  const col=pct==null?"var(--mute)":(act/tgt>=pace?"var(--ok)":"var(--warn)");
+  return `<div class="card"><h2>${label}</h2>
+    <div class="row"><div class="big">${act}<small>台</small></div>
+    <div class="pct" style="color:${col}">${pct==null?"目標未設定":pct.toFixed(1)+"%"}</div></div>
+    ${tgt?`<div class="bar"><i style="width:${Math.min(100,pct)}%"></i>${ti.cur?`<b style="left:${pace*100}%"></b>`:""}</div>
+    <div class="note">目標 ${tgt}台 ／ 残り ${Math.max(0,tgt-act)}台${ti.cur?`<br>月末見込み ${fc}台（黒い線＝今日時点の目安）`:""}</div>`:`<div class="note" style="margin-top:14px">config.js で目標を設定できます</div>`}
+  </div>`;
+}
+function chart(data,ti,people,metric){
+  const last=ti.cur?ti.el:ti.dim, days=Array.from({length:last},(_,i)=>i+1);
+  const cols=days.map(d=>{
+    const segs=people.map((p,i)=>({v:sum(data.filter(r=>r.day==d&&(p.k=="*"||r.who==p.k)),r=>val(r,p.m||metric)),c:p.c}));
+    return {d,segs,t:sum(segs,s=>s.v)};
+  });
+  const max=Math.max(5,...cols.map(c=>c.t));
+  return `<div class="chart">`+cols.map(c=>`<div class="col"><div class="v">${c.t||""}</div>
+    <div class="st" style="height:${c.t/max*170}px">${c.segs.map(s=>`<div style="height:${s.v/(c.t||1)*100}%;background:${s.c}"></div>`).join("")}</div>
+    <div class="d">${c.d}日</div></div>`).join("")+`</div>`;
+}
+function seg(){
+  return `<div class="seg">${[["t","合計"],["g","一般"],["a","AA"]].map(([k,l])=>`<button data-m="${k}" class="${S.metric==k?"on":""}">${l}</button>`).join("")}</div>`;
+}
+
+function render(){
+  const ms=months(); if(!ms.length) return;
+  if(!S.month) { const cm=new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0"); S.month=ms.includes(cm)?cm:ms[ms.length-1]; }
+  $("#monthSel").innerHTML=ms.map(m=>`<option value="${m}" ${m==S.month?"selected":""}>${m.replace("-","年")}月</option>`).join("");
+  const data=rows.filter(r=>r.month==S.month), ti=timeInfo(S.month), {team,mem,tot}=targets(S.month), nm=p=>(C.NAMES&&C.NAMES[p])||p;
+  const people=[...new Set([...Object.keys(mem),...data.map(r=>r.who)])];
+  if(S.tab!="team"&&!people.includes(S.tab)) S.tab="team";
+  $("#tabs").innerHTML=["team",...people].map(t=>`<button data-t="${t}" class="${S.tab==t?"on":""}">${t=="team"?"チーム全体":nm(t)}</button>`).join("");
+  let h="";
+  if(S.tab=="team"){
+    const g=sum(data,r=>r.g), a=sum(data,r=>r.aa);
+    h+=`<div class="grid">${kpi("合計仕入れ台数",g+a,tot(team),ti)}${kpi("一般仕入れ台数",g,team.general,ti)}${kpi("AA仕入れ台数",a,team.aa,ti)}</div>`;
+    h+=`<div class="sect"><h3>日別の仕入れ台数</h3>${seg()}</div><div class="card"><div class="legend">${people.map((p,i)=>`<span style="--c:${COLORS[i%6]}">${nm(p)}</span>`).join("")}</div>
+      ${chart(data,ti,people.map((p,i)=>({k:p,c:COLORS[i%6]})),S.metric)}</div>`;
+    h+=`<div class="sect"><h3>担当者別の進捗</h3></div><div class="card scroll"><table><tr><th>担当者</th><th>一般</th><th>AA</th><th>合計</th><th>目標達成率(合計)</th></tr>`+
+      people.map(p=>{const d=data.filter(r=>r.who==p),g=sum(d,r=>r.g),a=sum(d,r=>r.aa),t=mem[p]||{},tg=tot(t),pc=tg?(g+a)/tg*100:null;
+      return `<tr><td class="link" data-t="${p}">${nm(p)}</td><td>${g}${t.general?` / ${t.general}`:""}</td><td>${a}${t.aa?` / ${t.aa}`:""}</td><td><b>${g+a}</b></td><td>${pc==null?"-":pc.toFixed(1)+"%"}<span class="mini"><i style="width:${Math.min(100,pc||0)}%"></i></span></td></tr>`}).join("")+`</table></div>`;
+  }else{
+    const p=S.tab, d=data.filter(r=>r.who==p), t=mem[p]||{}, g=sum(d,r=>r.g), a=sum(d,r=>r.aa);
+    h+=`<div class="grid">${kpi(nm(p)+"さん 合計",g+a,tot(t)||null,ti)}${kpi("一般仕入れ台数",g,t.general,ti)}${kpi("AA仕入れ台数",a,t.aa,ti)}</div>`;
+    h+=`<div class="sect"><h3>日別の仕入れ台数</h3>${seg()}</div><div class="card">
+      ${S.metric=="t"?`<div class="legend"><span style="--c:${COLORS[0]}">一般</span><span style="--c:${COLORS[1]}">AA</span></div>${chart(d,ti,[{k:"*",m:"g",c:COLORS[0]},{k:"*",m:"a",c:COLORS[1]}],"t")}`
+      :chart(d,ti,[{k:"*",c:S.metric=="g"?COLORS[0]:COLORS[1]}],S.metric)}</div>`;
+    const days=[...new Set(d.map(r=>r.day))].sort((x,y)=>y-x);
+    h+=`<div class="sect"><h3>日別の入力一覧</h3></div><div class="card scroll"><table><tr><th>日付</th><th>一般</th><th>AA</th><th>合計</th></tr>`+
+      days.map(x=>{const q=d.filter(r=>r.day==x),g=sum(q,r=>r.g),a=sum(q,r=>r.aa);return `<tr><td>${S.month.split("-")[1]*1}/${x}</td><td>${g}</td><td>${a}</td><td><b>${g+a}</b></td></tr>`}).join("")+`</table></div>`;
+  }
+  $("#view").innerHTML=h;
+}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-t]"); if(t){S.tab=t.dataset.t;render();return}
+  const m=e.target.closest("[data-m]"); if(m){S.metric=m.dataset.m;render();return}
+  if(e.target.id=="prev"||e.target.id=="next"){const ms=months(),i=ms.indexOf(S.month)+(e.target.id=="next"?1:-1);if(ms[i]){S.month=ms[i];render()}}
+});
+$("#monthSel").addEventListener("change",e=>{S.month=e.target.value;render()});
+load(); setInterval(load,(C.REFRESH_MIN||5)*60000);
+</script>
+</body>
+</html>
