@@ -75,7 +75,57 @@ footer{text-align:center;font-size:12px;color:var(--mute);padding-bottom:30px}
 </main>
 <footer>データ元：Googleフォームの回答スプレッドシート（自動更新）</footer>
 
-<script src="config.js"></script>
+<script>
+// ===== 設定ファイル：毎月ここだけ編集すればOK =====
+window.CONFIG = {
+  // Googleスプレッドシート(フォームの回答)
+  SHEET_ID: "1Gykt0FjAprw-pZVbD-z9tTgYFa9hbdye-BRASwadHxE",
+  GID: "164396530",
+
+  // 「ウェブに公開」したCSVのURL(推奨)。スプレッドシートの
+  // ファイル → 共有 → ウェブに公開 → CSV形式で発行したURLをここに貼ります
+  CSV_URL: "",
+
+  // 自動更新の間隔(分)
+  REFRESH_MIN: 5,
+
+  // フォームの「担当者」の表記 → 画面に出すフルネーム
+  NAMES: {
+    "山内": "山内 佑介",
+    "千葉": "千葉 由貴弥",
+    "大越": "大越 秀紀",
+    "高橋": "高橋 祐輔",
+    "山本": "山本 幸夫"
+  },
+
+  // 月ごとの目標(一般+AAの合計台数)。"YYYY-MM" をキーに追加するだけ。
+  // 該当月がなければ DEFAULT が使われます。
+  // 一般・AAは目標なしで、実績台数だけを別々に表示します。
+  DEFAULT: {
+    team: { total: 1100 },
+    members: {
+      "山内": { total: 170 },
+      "山本": { total: 170 },
+      "大越": { total: 200 },
+      "高橋": { total: 240 },
+      "千葉": { total: 220 }
+    }
+  },
+  TARGETS: {
+    "2026-12": {
+      team: { total: 1100 },
+      members: {
+        "山内": { total: 170 },
+        "山本": { total: 170 },
+        "大越": { total: 200 },
+        "高橋": { total: 240 },
+        "千葉": { total: 220 }
+      }
+    }
+    // "2027-01": { team: { total: 1100 }, members: { "山内": { total: 170 }, ... } },
+  }
+};
+</script>
 <script>
 const C = window.CONFIG || {};
 if(!window.CONFIG) document.addEventListener("DOMContentLoaded",()=>{document.querySelector("#banner").innerHTML='<div class="banner">config.js が読み込めません。index.html と同じフォルダに config.js をアップロードしてください。</div>'});
